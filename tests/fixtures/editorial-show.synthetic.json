@@ -1,0 +1,15 @@
+{
+  "draft": { "id": "synthetic-preview-only", "revision": 1, "state": "Draft" },
+  "finalUrl": "https://example.org/",
+  "fetchedAt": "2020-01-01T00:00:00Z",
+  "sourceText": "RAW_CAPTURE_SENTINEL <script>window.rawExecuted=true</script>",
+  "content": {
+    "sourceTitle": "SYNTHETIC FIXTURE — fictional source, not news",
+    "publisher": "Fictional test publisher",
+    "sourcePublishedAt": "2020-01-01T00:00:00Z",
+    "rightsConfirmed": false,
+    "claims": [{ "statement": "Synthetic comparison only; no research finding.", "excerpt": "Synthetic editorial evidence.", "locator": "Fictional paragraph 1" }],
+    "english": { "title": "Synthetic draft: compare evidence before approval", "summary": "Fictional copy for checking the local bilingual editorial preview. This is not news.", "whyItMatters": "Operators can compare both versions before an explicit human review.", "limitations": ["Synthetic fixture only.", "No factual claim or publication approval."] },
+    "portuguese": { "title": "Rascunho sintético: comparar evidências antes da aprovação", "summary": "Texto fictício para verificar a prévia editorial bilíngue local. Não é notícia.", "whyItMatters": "O operador pode comparar as versões antes da revisão humana explícita.", "limitations": ["Somente fixture sintética.", "Sem afirmação factual ou aprovação de publicação."] }
+  }
+}

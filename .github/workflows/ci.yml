@@ -40,6 +40,8 @@ jobs:
         run: node --test scripts/credential-policy.test.mjs && node scripts/check-credentials.mjs
       - name: Verify local editorial preview
         run: node --test scripts/editorial-preview.test.mjs
+      - name: Verify sanitized public pilot artifact
+        run: node --test scripts/public-pilot.test.mjs scripts/pilot-layout-preview.test.mjs
       - name: Generate ephemeral test credentials
         run: node scripts/ci-secrets.mjs
       - name: Start disposable PostgreSQL
@@ -77,6 +79,9 @@ jobs:
       - name: Local editorial preview in desktop and mobile browsers
         working-directory: src/frontend/apps/web
         run: npx playwright test --config playwright.preview.config.ts
+      - name: Public pilot visitor navigation in desktop and mobile browsers
+        working-directory: src/frontend/apps/web
+        run: npx playwright test --config playwright.pilot.config.ts
       - name: Isolated outage and retry verification
         working-directory: src/frontend/apps/web
         run: env -u E2E_BASE_URL npm run test:e2e

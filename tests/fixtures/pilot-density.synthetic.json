@@ -1,0 +1,32 @@
+{
+  "marker": "SYNTHETIC_DENSITY_FIXTURE",
+  "date": "2000-01-01",
+  "notice": {
+    "pt-BR": "FIXTURE FICTÍCIA · teste local de densidade. Nenhuma notícia ou fonte real. Não publicar.",
+    "en": "FICTIONAL FIXTURE · local density test. No real news or source. Do not publish."
+  },
+  "scenarios": [
+    { "id": "zero", "count": 0 },
+    { "id": "one", "count": 1 },
+    { "id": "multiple", "count": 4 },
+    { "id": "dense", "count": 8 }
+  ],
+  "templates": [
+    {
+      "pt-BR": { "title": "FICTÍCIO · memória: chamada compacta para testar o painel", "impact": "Texto fictício para testar a leitura de uma linha de impacto com diferentes comprimentos." },
+      "en": { "title": "FICTIONAL · memory: a compact headline to test the panel", "impact": "Fictional text for checking an impact line at different lengths." }
+    },
+    {
+      "pt-BR": { "title": "FICTÍCIO · avaliação: uma segunda matéria na mesma edição", "impact": "Esta frase demonstra disposição, sem representar resultado de pesquisa." },
+      "en": { "title": "FICTIONAL · evaluation: a second article in the same edition", "impact": "This sentence demonstrates layout, without representing a research result." }
+    },
+    {
+      "pt-BR": { "title": "FICTÍCIO · inferência: título mais longo para verificar quebras sem ocultar as outras chamadas", "impact": "Teste de legibilidade; não é uma informação sobre um produto ou modelo." },
+      "en": { "title": "FICTIONAL · inference: a longer title checking line breaks without hiding the other headlines", "impact": "A readability test, not information about a product or model." }
+    },
+    {
+      "pt-BR": { "title": "FICTÍCIO · multimodal: quarta chamada do painel", "impact": "Somente fixture de teste, sem fatos ou datas editoriais reais." },
+      "en": { "title": "FICTIONAL · multimodal: the fourth panel headline", "impact": "A test fixture only, with no real facts or editorial dates." }
+    }
+  ]
+}

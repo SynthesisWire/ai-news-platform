@@ -1,0 +1,20 @@
+/* The first card is chronological order, not a permanently selected item. */
+.pilot-signal-first {
+  background: var(--white);
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+
+/* Keep keyboard focus explicit on the link, without filling the whole card. */
+.pilot-signal a:focus-visible {
+  outline: 3px solid var(--forest);
+  outline-offset: 4px;
+  border-radius: 2px;
+  text-decoration: underline;
+}
+
+@media (max-width: 720px) {
+  .pilot-signal-first {
+    padding-top: 10px;
+  }
+}

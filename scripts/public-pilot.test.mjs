@@ -63,11 +63,34 @@ test("artifact is reproducible, linked under Pages prefix and contains only publ
       for (const [, url] of a.matchAll(/(?:href|src)="([^"]+)"/g)) {
         if (url === "#main" || url.startsWith("https://arxiv.org/") || url.startsWith("https://synthesiswire.github.io/")) continue;
         assert.ok(url.startsWith("/ai-news-platform/"), url);
-        const path = url.slice("/ai-news-platform/".length);
+        const path = url.split("#")[0].slice("/ai-news-platform/".length);
         assert.ok(files.includes(path.endsWith("/") || !path ? `${path}index.html` : path), url);
       }
     }
     assert.throws(() => buildPilot(snapshot, join(dir, "a")));
     assert.throws(() => buildPilot(snapshot, join(dir, "c"), "/../"));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+test("both homes prioritize one highlight and four recent briefs before the date archive", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sw-home-"));
+  try {
+    buildPilot(snapshot, dir);
+    const orderedIds = ["3dgameagentbench", "avlecsumm", "nested-moe", "super-mem", "livesurvey"];
+    for (const lang of ["pt-BR", "en"]) {
+      const html = readFileSync(join(dir, lang, "index.html"), "utf8");
+      assert.deepEqual([...html.matchAll(/data-pilot-item="([^"]+)"/g)].map((match) => match[1]), orderedIds);
+      assert.equal((html.match(/class="pilot-feature"/g) || []).length, 1);
+      assert.equal((html.match(/class="pilot-news-item"/g) || []).length, 4);
+      assert.ok(html.indexOf('class="pilot-home-lead"') < html.indexOf('class="pilot-recent"'));
+      assert.ok(html.indexOf('class="pilot-recent"') < html.indexOf('id="editions"'));
+      assert.ok(html.includes("<details><summary>"));
+      for (const a of snapshot.articles) {
+        const escaped = (s) => s.replace(/'/g, "&#39;").replace(/&(?!(?:amp|#39);)/g, "&amp;");
+        assert.ok(html.includes(escaped(a[lang].result)));
+        assert.ok(html.includes(escaped(a[lang].whyItMatters)));
+        assert.ok(html.includes(`href="${a.reference.url}"`));
+        assert.ok(html.includes(`href="/ai-news-platform/${lang}/research/${a.id}/"`));
+      }
+    }
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

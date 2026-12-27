@@ -36,7 +36,7 @@ test("visitor reads editions, stable bilingual articles, sources and topics unde
   await page.goto("./");
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "Pesquisa com contexto",
+    "3DGameAgentBench",
   );
   await expect(page.locator(".pilot-section-title")).toContainText(
     "05 edições · 05 artigos",
@@ -50,6 +50,7 @@ test("visitor reads editions, stable bilingual articles, sources and topics unde
     path: test.info().outputPath("home.png"),
     fullPage: true,
   });
+  await page.locator("#editions summary").click();
   await page.getByRole("link", { name: "2026-12-26", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "2026-12-26",
@@ -126,6 +127,7 @@ test("visitor reads editions, stable bilingual articles, sources and topics unde
       if (value.startsWith("#")) continue;
       const next = new URL(value, url);
       if (next.origin !== origin) continue;
+      next.hash = "";
       expect(next.pathname).toMatch(/^\/ai-news-platform\//);
       if (next.pathname.endsWith("/")) crawl.push(next.href);
       else expect((await request.get(next.href)).status()).toBe(200);
@@ -191,6 +193,7 @@ for (const item of [
       (a: { id: string }) => a.id === item.id,
     );
     await page.goto("./");
+    await page.locator("#editions summary").click();
     await page.getByRole("link", { name: item.date, exact: true }).click();
     await page
       .getByRole("link", { name: article["pt-BR"].title, exact: true })
@@ -224,6 +227,105 @@ for (const item of [
     }
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       article["pt-BR"].title,
+    );
+  });
+}
+
+for (const lang of ["pt-BR", "en"] as const) {
+  test(`home in ${lang} leads with research and keeps the date archive secondary`, async ({
+    page,
+  }) => {
+    await page.goto(`${lang}/`);
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    const items = page.locator("[data-pilot-item]");
+    await expect(items).toHaveCount(5);
+    expect(
+      await items.evaluateAll((nodes) =>
+        nodes.map((node) => node.getAttribute("data-pilot-item")),
+      ),
+    ).toEqual([
+      "3dgameagentbench",
+      "avlecsumm",
+      "nested-moe",
+      "super-mem",
+      "livesurvey",
+    ]);
+    await expect(
+      page.locator(".pilot-home-lead [data-pilot-item]"),
+    ).toHaveCount(1);
+    await expect(page.locator(".pilot-recent [data-pilot-item]")).toHaveCount(
+      4,
+    );
+    for (const a of release.articles) {
+      const item = page.locator(`[data-pilot-item="${a.id}"]`);
+      await expect(
+        item.getByRole("heading", { name: a[lang].title, exact: true }),
+      ).toBeVisible();
+      await expect(item).toContainText(a[lang].result);
+      await expect(item).toContainText(a[lang].whyItMatters);
+      await expect(item.locator(".pilot-news-links a").first()).toHaveAttribute(
+        "href",
+        a.reference.url,
+      );
+      await expect(
+        item.getByRole("link", {
+          name:
+            lang === "en"
+              ? "Details and limitations →"
+              : "Detalhes e limitações →",
+          exact: true,
+        }),
+      ).toHaveAttribute("href", `/ai-news-platform/${lang}/research/${a.id}/`);
+    }
+    await expect(page.locator("#editions details")).not.toHaveAttribute(
+      "open",
+      "",
+    );
+    const recentBox = await page.locator(".pilot-recent").boundingBox();
+    const archiveBox = await page.locator("#editions").boundingBox();
+    expect(archiveBox!.y).toBeGreaterThan(recentBox!.y + recentBox!.height - 1);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: test.info().outputPath(`home-${lang}.png`),
+      fullPage: true,
+    });
+    await page.locator("#editions summary").focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#editions details")).toHaveAttribute("open", "");
+    for (const e of release.editions)
+      await expect(
+        page
+          .locator("#editions")
+          .getByRole("link", { name: e.date, exact: true }),
+      ).toBeVisible();
+    await page
+      .locator("[data-pilot-item='3dgameagentbench'] .pilot-news-links a")
+      .last()
+      .click();
+    await expect(page.locator(".pilot-caveat")).toBeVisible();
+    await expect(page.locator(".pilot-caveat")).toContainText(
+      release.articles.find((a: { id: string }) => a.id === "3dgameagentbench")[
+        lang
+      ].caveat,
+    );
+    await page
+      .getByRole("navigation")
+      .first()
+      .getByRole("link", {
+        name: lang === "en" ? "Home" : "Início",
+        exact: true,
+      })
+      .click();
+    await page.locator("[data-language]").click();
+    await expect(page).toHaveURL(
+      new RegExp(`/${lang === "en" ? "pt-BR" : "en"}/$`),
+    );
+    await expect(page.locator(".pilot-home-lead h1")).toContainText(
+      "3DGameAgentBench",
     );
   });
 }

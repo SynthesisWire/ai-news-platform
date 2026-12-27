@@ -52,13 +52,13 @@ test("artifact is reproducible, linked under Pages prefix and contains only publ
     assert.equal(files.length, 42);
     assert.equal(readFileSync(join(dir, "a", "snapshots/v1.json"), "utf8"), JSON.stringify(original, null, 2) + "\n");
     const home = readFileSync(join(dir, "a", "pt-BR/index.html"), "utf8");
-    assert.ok(home.includes("05 edições · 05 artigos"));
+    assert.ok(home.includes("5 matérias"));
     assert.ok(!home.includes("Duas edições"));
     for (const file of files) {
       assert.ok(/^(?:[a-zA-Z0-9/.-]+\.html|assets\/site\.css|snapshots\/v[12]\.json|\.nojekyll)$/.test(file));
       const a = readFileSync(join(dir, "a", file), "utf8");
       assert.equal(a, readFileSync(join(dir, "b", file), "utf8"));
-      assert.ok(!/sourceText|RAW_CAPTURE_SENTINEL|ConnectionStrings|POSTGRES_PASSWORD|app\.notion\.com|\.editorial\/|<script|<form|<iframe|<img/i.test(a));
+      assert.ok(!/sourceText|RAW_CAPTURE_SENTINEL|ConnectionStrings|POSTGRES_PASSWORD|app\.notion\.com|\.editorial\/|SYNTHETIC_DENSITY_FIXTURE|_layout-fixtures|<script|<form|<iframe|<img/i.test(a));
       if (!file.endsWith(".html")) continue;
       for (const [, url] of a.matchAll(/(?:href|src)="([^"]+)"/g)) {
         if (url === "#main" || url.startsWith("https://arxiv.org/") || url.startsWith("https://synthesiswire.github.io/")) continue;
@@ -71,7 +71,7 @@ test("artifact is reproducible, linked under Pages prefix and contains only publ
     assert.throws(() => buildPilot(snapshot, join(dir, "c"), "/../"));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
-test("both homes prioritize one highlight and four recent briefs before the date archive", () => {
+test("both homes show four compact dated calls before a five-item chronological feed and archive", () => {
   const dir = mkdtempSync(join(tmpdir(), "sw-home-"));
   try {
     buildPilot(snapshot, dir);
@@ -79,11 +79,19 @@ test("both homes prioritize one highlight and four recent briefs before the date
     for (const lang of ["pt-BR", "en"]) {
       const html = readFileSync(join(dir, lang, "index.html"), "utf8");
       assert.deepEqual([...html.matchAll(/data-pilot-item="([^"]+)"/g)].map((match) => match[1]), orderedIds);
-      assert.equal((html.match(/class="pilot-feature"/g) || []).length, 1);
-      assert.equal((html.match(/class="pilot-news-item"/g) || []).length, 4);
-      assert.ok(html.indexOf('class="pilot-home-lead"') < html.indexOf('class="pilot-recent"'));
+      assert.deepEqual([...html.matchAll(/data-overview-item="([^"]+)"/g)].map((match) => match[1]), orderedIds.slice(0, 4));
+      assert.equal((html.match(/class="pilot-news-item"/g) || []).length, 5);
+      assert.equal((html.match(/data-feed-date=/g) || []).length, 5);
+      assert.ok(html.indexOf('class="pilot-overview"') < html.indexOf('class="pilot-recent"'));
       assert.ok(html.indexOf('class="pilot-recent"') < html.indexOf('id="editions"'));
       assert.ok(html.includes("<details><summary>"));
+      assert.ok(html.includes(lang === "en" ? "Top Stories" : "Em destaque"));
+      assert.ok(html.includes(lang === "en" ? "Latest News" : "Últimas notícias"));
+      assert.ok(html.includes(lang === "en" ? "The Development" : "O fato"));
+      assert.ok(html.includes(lang === "en" ? ">Impact<" : ">Impacto<"));
+      assert.ok(html.includes('class="pilot-overview"') && html.includes('class="pilot-tldr"') && html.includes('class="pilot-recent"'));
+      assert.ok(!html.includes("Hoje") && !html.includes("Today") && !html.includes("pilot-feature"));
+      assert.ok(!html.includes("SYNTHETIC_DENSITY_FIXTURE"));
       for (const a of snapshot.articles) {
         const escaped = (s) => s.replace(/'/g, "&#39;").replace(/&(?!(?:amp|#39);)/g, "&amp;");
         assert.ok(html.includes(escaped(a[lang].result)));

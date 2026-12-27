@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 
 import { resolve, join, dirname } from "node:path";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
+import { renderHome } from "./pilot-home.mjs";
 
 export const locales = ["pt-BR", "en"];
 export const activeSnapshotPath = "pilot/snapshots/v2.json";
@@ -34,8 +35,8 @@ const copy = {
   en: { editions: "Editions", topics: "Topics", about: "About the pilot", heading: "Research in context. Evidence in view.", intro: "A selection from the Daily AI Research Feed, with results and limits side by side. Selected editions, not a complete daily archive.", pilot: "Static public pilot · editorial selection", read: "Read analysis", result: "Reported result", caveat: "Caveat", matters: "Why it matters", source: "Primary source", sourceDate: "Source date", checked: "Sources checked through", selected: "Edition selection", earlier: "← Previous available edition", later: "Next available edition →", back: "All editions", articles: "Articles", version: "Editorial version", aboutText: "This pilot provides original writing about public sources. Edition dates come from the feed; source dates are separate. Results are author reports without independent replication. Each edition contains selected items only. Navigation tests reading across editions, articles and languages. New editions require human selection and approval. There is no automatic updating.", footer: "SynthesisWire · Source-informed reading. No independent replication.", skip: "Skip to content" },
 };
 const homeCopy = {
-  "pt-BR": { home: "Início", archive: "Arquivo por data", featured: "Destaque editorial", recent: "Mais recentes", changed: "O que mudou", details: "Detalhes e limitações", openArchive: "Ver as edições disponíveis", edition: "Edição do feed" },
-  en: { home: "Home", archive: "Archive by date", featured: "Editorial highlight", recent: "Latest research", changed: "What changed", details: "Details and limitations", openArchive: "Browse available editions", edition: "Feed edition" },
+  "pt-BR": { home: "Em destaque", latest: "Últimas notícias", archive: "Arquivo por data", details: "Detalhes e limitações" },
+  en: { home: "Top Stories", latest: "Latest News", archive: "Archive by date", details: "Details and limitations" },
 };
 
 export function buildPilot(snapshot, output, basePath = "/ai-news-platform/") {
@@ -48,28 +49,20 @@ export function buildPilot(snapshot, output, basePath = "/ai-news-platform/") {
   const href = (path = "") => `${basePath}${path}`;
   const link = (path, label, cls = "") => `<a class="${cls}" href="${href(path)}">${escape(label)}</a>`;
   const editions = [...s.editions].sort((a, b) => b.date.localeCompare(a.date));
-  const recent = [];
-  for (const e of editions) for (const id of e.articleIds) {
-    if (!recent.some((item) => item.article.id === id)) recent.push({ article: s.articles.find((a) => a.id === id), date: e.date });
-  }
   const articlePath = (l, a) => `${l}/research/${a.id}/`;
   const editionPath = (l, e) => `${l}/editions/${e.date}/`;
   const tags = (l, a) => `<div class="pilot-tags">${a.topicIds.map((id) => link(`${l}/topics/${id}/`, s.topics.find((t) => t.id === id)[l])).join("")}</div>`;
   const card = (l, a) => `<article class="pilot-card">${tags(l, a)}<h3>${link(articlePath(l, a), a[l].title)}</h3><p>${escape(a[l].explanation)}</p><p class="pilot-card-limit"><strong>${copy[l].caveat}:</strong> ${escape(a[l].caveat)}</p>${link(articlePath(l, a), `${copy[l].read} ↗`, "pilot-read")}</article>`;
   const cards = (l, ids) => `<div class="pilot-grid">${ids.map((id) => card(l, s.articles.find((a) => a.id === id))).join("")}</div>`;
-  const brief = (l, item, featured = false) => {
-    const a = item.article, v = a[l], c = copy[l], h = homeCopy[l], heading = featured ? "h1" : "h3";
-    return `<article class="${featured ? "pilot-feature" : "pilot-news-item"}" data-pilot-item="${a.id}"><div class="pilot-news-meta">${tags(l, a)}<span>${h.edition} <time datetime="${item.date}">${item.date}</time></span></div><${heading}>${link(articlePath(l, a), v.title)}</${heading}><div class="pilot-brief-body"><div><h${featured ? "2" : "4"}>${h.changed}</h${featured ? "2" : "4"}><p>${escape(v.result)}</p></div><div class="pilot-brief-why"><h${featured ? "2" : "4"}>${c.matters}</h${featured ? "2" : "4"}><p>${escape(v.whyItMatters)}</p></div></div><div class="pilot-news-links"><a href="${a.reference.url}" rel="noreferrer noopener" aria-label="${c.source}: ${escape(a.reference.title)}">${c.source} ↗</a>${link(articlePath(l, a), h.details + " →")}</div></article>`;
-  };
   function page(l, path, title, body) {
     const c = copy[l], h = homeCopy[l], other = l === "en" ? "pt-BR" : "en", otherPath = path.replace(new RegExp(`^${l}/`), `${other}/`);
     const canonical = `https://synthesiswire.github.io${href(path)}`;
-    const html = `<!doctype html><html lang="${l}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="${escape(c.intro)}"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><title>${escape(title)} · SynthesisWire</title><link rel="canonical" href="${canonical}"><link rel="alternate" hreflang="${other}" href="https://synthesiswire.github.io${href(otherPath)}"><link rel="stylesheet" href="${href("assets/site.css")}"></head><body><a class="skip-link" href="#main">${c.skip}</a><header class="pilot-header shell"><a class="pilot-brand" href="${href(`${l}/`)}">SynthesisWire<span>01 · EDITORIAL INTELLIGENCE</span></a><nav aria-label="${l === "en" ? "Main navigation" : "Navegação principal"}">${link(`${l}/`, h.home)}${link(`${l}/#editions`, h.archive)}${link(`${l}/topics/`, c.topics)}${link(`${l}/about/`, c.about)}<a data-language href="${href(otherPath)}" lang="${other}" hreflang="${other}">${other === "en" ? "EN" : "PT-BR"}</a></nav></header><main id="main" class="shell"><div class="pilot-label">${c.pilot}</div>${body}</main><footer class="shell pilot-footer"><p>${c.footer}</p><p><a data-snapshot href="${href(snapshotFile)}">${escape(s.snapshotId)}</a> · ${c.checked} ${s.sourceCheckedOn}</p></footer></body></html>`;
-    files.set(`${path}index.html`, html);
+    const html = `<!doctype html><html lang="${l}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="${escape(c.intro)}"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><title>${escape(title)} · SynthesisWire</title><link rel="canonical" href="${canonical}"><link rel="alternate" hreflang="${other}" href="https://synthesiswire.github.io${href(otherPath)}"><link rel="stylesheet" href="${href("assets/site.css")}"></head><body><a class="skip-link" href="#main">${c.skip}</a><header class="pilot-header shell"><a class="pilot-brand" href="${href(`${l}/`)}">SynthesisWire<span>01 · EDITORIAL INTELLIGENCE</span></a><nav aria-label="${l === "en" ? "Main navigation" : "Navegação principal"}">${link(`${l}/`, h.home)}${link(`${l}/#recent-heading`, h.latest)}${link(`${l}/#editions`, h.archive)}${link(`${l}/topics/`, c.topics)}${link(`${l}/about/`, c.about)}<a data-language href="${href(otherPath)}" lang="${other}" hreflang="${other}">${other === "en" ? "EN" : "PT-BR"}</a></nav></header><main id="main" class="shell"><div class="pilot-label">${c.pilot}</div>${body}</main><footer class="shell pilot-footer"><p>${c.footer}</p><p><a data-snapshot href="${href(snapshotFile)}">${escape(s.snapshotId)}</a> · ${c.checked} ${s.sourceCheckedOn}</p></footer></body></html>`;
+    files.set(`${path}index.html`, path === `${l}/` ? html.replace("<body>", '<body class="pilot-home-page">') : html);
   }
   for (const l of locales) {
     const c = copy[l], h = homeCopy[l];
-    page(l, `${l}/`, h.home, `<section class="pilot-home-lead" aria-label="${h.featured}"><p class="pilot-kicker">${h.featured}</p>${brief(l, recent[0], true)}</section><section class="pilot-recent" aria-labelledby="recent-heading"><div class="pilot-section-title"><h2 id="recent-heading">${h.recent}</h2><span>${s.editions.length.toString().padStart(2, "0")} ${c.editions.toLowerCase()} · ${s.articles.length.toString().padStart(2, "0")} ${c.articles.toLowerCase()}</span></div>${recent.slice(1).map((item) => brief(l, item)).join("")}</section><section id="editions" class="pilot-date-archive" aria-labelledby="archive-heading"><h2 id="archive-heading">${h.archive}</h2><p>${c.intro}</p><details><summary>${h.openArchive}</summary><ul>${editions.map((e) => `<li>${link(editionPath(l, e), e.date)} <span>${c.selected}</span></li>`).join("")}</ul></details></section>`);
+    page(l, `${l}/`, h.home, renderHome(s, l, basePath));
     for (let i = 0; i < editions.length; i++) {
       const e = editions[i];
       page(l, editionPath(l, e), `${c.editions} · ${e.date}`, `<p class="pilot-breadcrumb">${link(`${l}/`, c.back)}</p><h1>${e.date}</h1><p class="pilot-deck">${c.selected} · Daily AI Research Feed</p>${cards(l, e.articleIds)}<nav class="pilot-pagination" aria-label="${c.editions}">${editions[i + 1] ? link(editionPath(l, editions[i + 1]), c.earlier) : "<span></span>"}${editions[i - 1] ? link(editionPath(l, editions[i - 1]), c.later) : ""}</nav>`);
@@ -85,7 +78,7 @@ export function buildPilot(snapshot, output, basePath = "/ai-news-platform/") {
   files.set("index.html", `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SynthesisWire · Editorial Intelligence</title><meta http-equiv="refresh" content="0;url=${href("pt-BR/")}"></head><body>${link("pt-BR/", "SynthesisWire · Português")}${link("en/", "English")}</body></html>`);
   files.set("404.html", `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>404 · SynthesisWire</title></head><body><h1>404</h1><p>Página não encontrada / Page not found</p>${link("pt-BR/", "Edições")}${link("en/", "Editions")}</body></html>`);
   // Reuse the existing website's identity and design tokens, without shipping its runtime.
-  files.set("assets/site.css", readFileSync("src/frontend/apps/web/app/globals.css", "utf8") + "\n" + readFileSync("pilot/pilot.css", "utf8"));
+  files.set("assets/site.css", readFileSync("src/frontend/apps/web/app/globals.css", "utf8") + "\n" + readFileSync("pilot/pilot.css", "utf8") + "\n" + readFileSync("pilot/card-states.css", "utf8"));
   if (snapshotFile !== "snapshots/v1.json") {
     const archive = validateSnapshot(JSON.parse(readFileSync("pilot/snapshots/v1.json", "utf8")));
     files.set("snapshots/v1.json", JSON.stringify(archive, null, 2) + "\n");

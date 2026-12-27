@@ -41,7 +41,7 @@ jobs:
       - name: Verify local editorial preview
         run: node --test scripts/editorial-preview.test.mjs
       - name: Verify sanitized public pilot artifact
-        run: node --test scripts/public-pilot.test.mjs
+        run: node --test scripts/public-pilot.test.mjs scripts/pilot-layout-preview.test.mjs
       - name: Generate ephemeral test credentials
         run: node scripts/ci-secrets.mjs
       - name: Start disposable PostgreSQL

@@ -36,10 +36,10 @@ test("visitor reads editions, stable bilingual articles, sources and topics unde
   await page.goto("./");
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "3DGameAgentBench",
+    "Em destaque",
   );
   await expect(page.locator(".pilot-section-title")).toContainText(
-    "05 edições · 05 artigos",
+    "5 matérias",
   );
   await expect(page.locator("[data-snapshot]")).toHaveAttribute(
     "href",
@@ -51,7 +51,10 @@ test("visitor reads editions, stable bilingual articles, sources and topics unde
     fullPage: true,
   });
   await page.locator("#editions summary").click();
-  await page.getByRole("link", { name: "2026-12-26", exact: true }).click();
+  await page
+    .locator("#editions")
+    .getByRole("link", { name: "2026-12-26", exact: true })
+    .click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "2026-12-26",
   );
@@ -154,6 +157,13 @@ test("visitor reads editions, stable bilingual articles, sources and topics unde
   expect(
     (await request.get(new URL("api/research-items", baseURL!).href)).status(),
   ).toBe(404);
+  expect(
+    (
+      await request.get(
+        new URL("_layout-fixtures/multiple/pt-BR/", baseURL!).href,
+      )
+    ).status(),
+  ).toBe(404);
   const snapshot = await request.get(
     new URL("snapshots/v2.json", baseURL!).href,
   );
@@ -194,7 +204,10 @@ for (const item of [
     );
     await page.goto("./");
     await page.locator("#editions summary").click();
-    await page.getByRole("link", { name: item.date, exact: true }).click();
+    await page
+      .locator("#editions")
+      .getByRole("link", { name: item.date, exact: true })
+      .click();
     await page
       .getByRole("link", { name: article["pt-BR"].title, exact: true })
       .click();
@@ -232,11 +245,30 @@ for (const item of [
 }
 
 for (const lang of ["pt-BR", "en"] as const) {
-  test(`home in ${lang} leads with research and keeps the date archive secondary`, async ({
+  test(`home in ${lang} offers compact dated calls and a grouped feed`, async ({
     page,
   }) => {
     await page.goto(`${lang}/`);
     await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      lang === "en" ? "Top Stories" : "Em destaque",
+    );
+    await expect(page.locator("#recent-heading")).toHaveText(
+      lang === "en" ? "Latest News" : "Últimas notícias",
+    );
+    const mainNav = page.getByRole("navigation").first();
+    await expect(
+      mainNav.getByRole("link", {
+        name: lang === "en" ? "Top Stories" : "Em destaque",
+        exact: true,
+      }),
+    ).toHaveAttribute("href", `/ai-news-platform/${lang}/`);
+    await expect(
+      mainNav.getByRole("link", {
+        name: lang === "en" ? "Latest News" : "Últimas notícias",
+        exact: true,
+      }),
+    ).toHaveAttribute("href", `/ai-news-platform/${lang}/#recent-heading`);
     const items = page.locator("[data-pilot-item]");
     await expect(items).toHaveCount(5);
     expect(
@@ -250,11 +282,10 @@ for (const lang of ["pt-BR", "en"] as const) {
       "super-mem",
       "livesurvey",
     ]);
-    await expect(
-      page.locator(".pilot-home-lead [data-pilot-item]"),
-    ).toHaveCount(1);
+    await expect(page.locator("[data-overview-item]")).toHaveCount(4);
+    await expect(page.locator(".pilot-feed-day")).toHaveCount(5);
     await expect(page.locator(".pilot-recent [data-pilot-item]")).toHaveCount(
-      4,
+      5,
     );
     for (const a of release.articles) {
       const item = page.locator(`[data-pilot-item="${a.id}"]`);
@@ -263,6 +294,12 @@ for (const lang of ["pt-BR", "en"] as const) {
       ).toBeVisible();
       await expect(item).toContainText(a[lang].result);
       await expect(item).toContainText(a[lang].whyItMatters);
+      await expect(item.locator(".pilot-brief-body h5").first()).toHaveText(
+        lang === "en" ? "The Development" : "O fato",
+      );
+      await expect(item.locator(".pilot-brief-body h5").last()).toHaveText(
+        lang === "en" ? "Impact" : "Impacto",
+      );
       await expect(item.locator(".pilot-news-links a").first()).toHaveAttribute(
         "href",
         a.reference.url,
@@ -277,6 +314,150 @@ for (const lang of ["pt-BR", "en"] as const) {
         }),
       ).toHaveAttribute("href", `/ai-news-platform/${lang}/research/${a.id}/`);
     }
+    const first = page.locator("[data-overview-item]").first();
+    await page.mouse.move(0, 0);
+    expect(
+      await first.evaluate(
+        (element) =>
+          element.matches(":hover") || Boolean(element.querySelector(":focus")),
+      ),
+    ).toBe(false);
+    const cardStyles = await page
+      .locator("[data-overview-item]")
+      .evaluateAll((cards) =>
+        cards.map((card) => {
+          const style = getComputedStyle(card);
+          return {
+            background: style.backgroundColor,
+            border: style.borderTopColor,
+            width: style.borderTopWidth,
+          };
+        }),
+      );
+    expect(
+      cardStyles.every(
+        (style) =>
+          style.background === "rgb(255, 255, 255)" &&
+          style.background === cardStyles[0].background &&
+          style.border === cardStyles[0].border &&
+          style.width === "1px",
+      ),
+    ).toBe(true);
+    await expect(first).toContainText("2026-12-26");
+    await expect(page.locator(".pilot-overview")).not.toContainText(
+      lang === "en" ? "Today" : "Hoje",
+    );
+    const sizes = await page
+      .locator("[data-overview-item] h2")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => getComputedStyle(node).fontSize),
+      );
+    expect(new Set(sizes).size).toBe(1);
+    const initial = page.viewportSize()!;
+    for (const viewport of [
+      initial,
+      { width: initial.width > 720 ? 1024 : 360, height: initial.height },
+    ]) {
+      await page.setViewportSize(viewport);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const calls = page.locator("[data-overview-item]");
+      const required = viewport.width > 720 ? 4 : 3;
+      for (let i = 0; i < required; i++) {
+        const box = await calls
+          .nth(i)
+          .locator(".pilot-signal-impact")
+          .boundingBox();
+        expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
+      }
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await page.screenshot({
+        path: test.info().outputPath(`overview-${lang}-${viewport.width}.png`),
+      });
+    }
+    await page.setViewportSize(initial);
+    await page.keyboard.press("Tab");
+    const firstTitle = first.getByRole("heading").getByRole("link");
+    await firstTitle.focus();
+    expect(
+      await firstTitle.evaluate((element) => element.matches(":focus-visible")),
+    ).toBe(true);
+    const focusStyle = await firstTitle.evaluate((element) => {
+      const style = getComputedStyle(element);
+      const background = getComputedStyle(
+        element.closest("article")!,
+      ).backgroundColor;
+      const luminance = (color: string) => {
+        const channels = color
+          .match(/\d+(?:\.\d+)?/g)!
+          .slice(0, 3)
+          .map(Number)
+          .map((value) => value / 255)
+          .map((value) =>
+            value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4,
+          );
+        return (
+          channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722
+        );
+      };
+      const a = luminance(style.outlineColor),
+        b = luminance(background);
+      return {
+        width: parseFloat(style.outlineWidth),
+        outline: style.outlineStyle,
+        contrast: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
+      };
+    });
+    expect(focusStyle.width).toBeGreaterThanOrEqual(2);
+    expect(focusStyle.outline).toBe("solid");
+    expect(focusStyle.contrast).toBeGreaterThanOrEqual(3);
+    expect(
+      await first.evaluate(
+        (element) => getComputedStyle(element).backgroundColor,
+      ),
+    ).toBe("rgb(255, 255, 255)");
+    await page.screenshot({
+      path: test.info().outputPath(`card-focus-${lang}-${initial.width}.png`),
+    });
+    await page.getByRole("heading", { level: 1 }).click();
+    expect(
+      await firstTitle.evaluate((element) => element.matches(":focus-visible")),
+    ).toBe(false);
+    const columns = page
+      .locator("[data-pilot-item]")
+      .first()
+      .locator(".pilot-brief-body > div");
+    const factBox = await columns.first().boundingBox();
+    const impactBox = await columns.last().boundingBox();
+    if (initial.width > 720)
+      expect(impactBox!.x).toBeGreaterThan(factBox!.x + factBox!.width);
+    const tldr = page.getByRole("region", { name: "TL;DR", exact: true });
+    await expect(tldr.locator("p")).toHaveCount(1);
+    const tldrText = await tldr.locator("p").innerText();
+    expect(tldrText.split(/\s+/).length).toBeGreaterThanOrEqual(30);
+    expect(tldrText.split(/\s+/).length).toBeLessThanOrEqual(40);
+    expect(tldrText).toContain(
+      lang === "en" ? "authors’ protocols" : "protocolos dos autores",
+    );
+    const overviewBox = await page.locator(".pilot-overview").boundingBox();
+    const tldrBox = await tldr.boundingBox();
+    const feedBox = await page.locator(".pilot-recent").boundingBox();
+    expect(tldrBox!.y).toBeGreaterThanOrEqual(
+      overviewBox!.y + overviewBox!.height,
+    );
+    expect(tldrBox!.y + tldrBox!.height).toBeLessThanOrEqual(feedBox!.y);
+    expect(
+      await page
+        .locator(".pilot-overview + .pilot-tldr + .pilot-recent")
+        .count(),
+    ).toBe(1);
+    await tldr.scrollIntoViewIfNeeded();
+    await page.screenshot({
+      path: test.info().outputPath(`tldr-${lang}-${initial.width}.png`),
+    });
     await expect(page.locator("#editions details")).not.toHaveAttribute(
       "open",
       "",
@@ -316,7 +497,7 @@ for (const lang of ["pt-BR", "en"] as const) {
       .getByRole("navigation")
       .first()
       .getByRole("link", {
-        name: lang === "en" ? "Home" : "Início",
+        name: lang === "en" ? "Top Stories" : "Em destaque",
         exact: true,
       })
       .click();
@@ -324,8 +505,8 @@ for (const lang of ["pt-BR", "en"] as const) {
     await expect(page).toHaveURL(
       new RegExp(`/${lang === "en" ? "pt-BR" : "en"}/$`),
     );
-    await expect(page.locator(".pilot-home-lead h1")).toContainText(
-      "3DGameAgentBench",
+    await expect(page.locator(".pilot-overview h1")).toContainText(
+      lang === "en" ? "Em destaque" : "Top Stories",
     );
   });
 }

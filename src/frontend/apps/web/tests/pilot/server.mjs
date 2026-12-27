@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 
 const root = resolve("../../../..");
 const output = mkdtempSync(join(tmpdir(), "sw-pilot-browser-"));
-execFileSync(process.execPath, ["scripts/build-public-pilot.mjs", output], {
+execFileSync(process.execPath, ["scripts/preview-pilot-layout.mjs", output], {
   cwd: root,
 });
 const server = createServer((req, res) => {
@@ -20,11 +20,16 @@ const server = createServer((req, res) => {
     const path = decodeURIComponent(
       new URL(req.url, "http://localhost").pathname,
     );
-    if (!path.startsWith("/ai-news-platform/")) throw new Error();
-    let relative = path.slice("/ai-news-platform/".length);
+    const mount = path.startsWith("/ai-news-platform/")
+      ? { prefix: "/ai-news-platform/", root: join(output, "public") }
+      : path.startsWith("/_layout-fixtures/")
+        ? { prefix: "/_layout-fixtures/", root: join(output, "fixtures") }
+        : null;
+    if (!mount) throw new Error();
+    let relative = path.slice(mount.prefix.length);
     if (relative.endsWith("/") || !relative) relative += "index.html";
-    const file = resolve(output, relative);
-    if (!file.startsWith(output + sep)) throw new Error();
+    const file = resolve(mount.root, relative);
+    if (!file.startsWith(mount.root + sep)) throw new Error();
     const body = readFileSync(file);
     res.writeHead(200, {
       "Content-Security-Policy":
@@ -42,6 +47,9 @@ const server = createServer((req, res) => {
   }
 });
 server.listen(3125, "127.0.0.1");
+console.log(
+  "Local layout preview: http://127.0.0.1:3125/ai-news-platform/pt-BR/ (fictional cases under /_layout-fixtures/)",
+);
 for (const signal of ["SIGINT", "SIGTERM"])
   process.on(signal, () => {
     server.close();

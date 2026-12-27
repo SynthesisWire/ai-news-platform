@@ -3,6 +3,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { renderPreview } from "./editorial-preview.mjs";
 
 // Run after the ordinary browser suites, against the disposable CI stack only.
 assert.equal(process.env.GITHUB_ACTIONS, "true");
@@ -57,6 +58,10 @@ try {
   const shown = cli({ action: "show" });
   assert.equal(shown.sourceText, "Synthetic CLI evidence only. No real research finding.");
   assert.equal(cli({ action: "save", content }).revision, 1);
+  const preview = renderPreview(cli({ action: "show" }));
+  assert.ok(preview.includes(titles.en));
+  assert.ok(preview.includes(titles["pt-BR"]));
+  assert.ok(!preview.includes(shown.sourceText), "Preview excludes the raw capture from actual CLI show output");
   cli({ action: "publish", expectedRevision: 1 }, false);
   assert.equal(cli({ action: "submit", expectedRevision: 1 }).state, "InReview");
   cli({ action: "review", expectedRevision: 1 }, false);

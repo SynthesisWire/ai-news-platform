@@ -38,6 +38,8 @@ jobs:
           cache-dependency-path: src/frontend/apps/web/package-lock.json
       - name: Verify credential policy
         run: node --test scripts/credential-policy.test.mjs && node scripts/check-credentials.mjs
+      - name: Verify local editorial preview
+        run: node --test scripts/editorial-preview.test.mjs
       - name: Generate ephemeral test credentials
         run: node scripts/ci-secrets.mjs
       - name: Start disposable PostgreSQL
@@ -72,6 +74,9 @@ jobs:
       - name: Browser verification
         working-directory: src/frontend/apps/web
         run: npm run test:e2e
+      - name: Local editorial preview in desktop and mobile browsers
+        working-directory: src/frontend/apps/web
+        run: npx playwright test --config playwright.preview.config.ts
       - name: Isolated outage and retry verification
         working-directory: src/frontend/apps/web
         run: env -u E2E_BASE_URL npm run test:e2e

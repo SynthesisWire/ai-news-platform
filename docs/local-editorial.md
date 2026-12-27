@@ -57,6 +57,33 @@ Set `rightsConfirmed` to true only after checking permission/license and permitt
 
 ## Submit, review and publish
 
+### Read-only local bilingual preview
+
+The operator can compare PT-BR and EN in a static HTML file without a running web server. This uses the existing `show` JSON and does not add a draft API, fetcher, publication action or background job. Generate it from the repository root (Node.js 24+):
+
+```powershell
+# First write the ordinary show request, using your local draft ID:
+# {"action":"show","draftId":"YOUR-LOCAL-DRAFT-ID"}
+dotnet run --project src/backend/SynthesisWire.Api -- --editorial .editorial/show-request.json |
+  Set-Content -Encoding utf8 .editorial/show.json
+node scripts/editorial-preview.mjs .editorial/show.json .editorial/review-01.html
+```
+
+Open `.editorial/review-01.html` in your browser. It works offline; the source link opens only when clicked. The displayed state/revision is a point-in-time copy, not a live review decision. Generate a **new output filename** after editing or reviewing; the command refuses overwrites. Continue submit/review/publish explicitly through the existing CLI. Reading this file never approves a draft.
+
+The exporter selects editorial fields only: both locale renderings, claims/short evidence excerpts, source title/publisher/final HTTPS URL, dates, rights confirmation and recorded state/revision/ID. It excludes `sourceText`, source bytes, arbitrary JSON properties, capture hash and credentials. All selected text is HTML-escaped; a restrictive CSP disables scripts, forms, remote assets and network connections. Links with credentials, query strings, fragments or non-HTTPS schemes are omitted. Evidence excerpts are deliberately visible for review; this is still private unpublished material, not a public-safe export. Do not host, share or commit real JSON/HTML files. Keep them in ignored `.editorial/`, and delete local copies according to your workstation retention policy. File permissions inherit Windows folder ACLs; POSIX creation requests mode 0600.
+
+For a database-free, clearly fictional example:
+
+```powershell
+node scripts/editorial-preview.mjs tests/fixtures/editorial-show.synthetic.json .editorial/synthetic-preview.html
+node --test scripts/editorial-preview.test.mjs
+cd src/frontend/apps/web
+npx playwright test --config playwright.preview.config.ts
+```
+
+The fixture is synthetic, unapproved and not news. It is not a database export. Browser tests invoke the actual exporter and open its local file at desktop/mobile sizes; they check both languages, empty state, literal malicious markup, no executed script/raw capture/network requests and no horizontal overflow. CI also feeds actual `show` output after a synthetic CLI save into the renderer in the existing PostgreSQL editorial E2E. No real-source pilot is included in this increment.
+
 Use the latest returned revision in every mutation. A stale revision fails instead of overwriting work.
 
 1. `{"action":"submit","draftId":"...","expectedRevision":1}` moves Draft to InReview after validation.

@@ -59,6 +59,8 @@ The website fetches the API server-side using `API_BASE_URL` (default `http://lo
 
 See [development and verification](docs/development.md) for tests, schema changes, and delivery boundaries.
 
+Operators can compare unpublished PT-BR/EN copy in a private, read-only static file using the [local editorial preview](docs/local-editorial.md#read-only-local-bilingual-preview). It uses CLI `show` output, excludes raw captures, and preserves explicit human approval.
+
 ## Architecture
 
 - PostgreSQL is the canonical store; immutable publication snapshots power public reads.

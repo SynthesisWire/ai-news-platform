@@ -1,0 +1,217 @@
+{
+  "schemaVersion": 1,
+  "snapshotId": "synthesiswire-public-pilot-v2",
+  "sourceCheckedOn": "2026-12-27",
+  "coverage": "selected-items",
+  "editions": [
+    {
+      "id": "daily-2026-12-19",
+      "date": "2026-12-19",
+      "articleIds": [
+        "livesurvey"
+      ]
+    },
+    {
+      "id": "daily-2026-12-23",
+      "date": "2026-12-23",
+      "articleIds": [
+        "super-mem"
+      ]
+    },
+    {
+      "id": "daily-2026-12-24",
+      "date": "2026-12-24",
+      "articleIds": [
+        "nested-moe"
+      ]
+    },
+    {
+      "id": "daily-2026-12-25",
+      "date": "2026-12-25",
+      "articleIds": [
+        "avlecsumm"
+      ]
+    },
+    {
+      "id": "daily-2026-12-26",
+      "date": "2026-12-26",
+      "articleIds": [
+        "3dgameagentbench"
+      ]
+    }
+  ],
+  "topics": [
+    {
+      "id": "research-synthesis",
+      "pt-BR": "Síntese de pesquisa",
+      "en": "Research synthesis"
+    },
+    {
+      "id": "agent-evaluation",
+      "pt-BR": "Avaliação de agentes",
+      "en": "Agent evaluation"
+    },
+    {
+      "id": "agent-memory",
+      "pt-BR": "Memória de agentes",
+      "en": "Agent memory"
+    },
+    {
+      "id": "model-efficiency",
+      "pt-BR": "Eficiência de modelos",
+      "en": "Model efficiency"
+    },
+    {
+      "id": "multimodal-evaluation",
+      "pt-BR": "Avaliação multimodal",
+      "en": "Multimodal evaluation"
+    }
+  ],
+  "articles": [
+    {
+      "id": "livesurvey",
+      "revision": 1,
+      "topicIds": [
+        "research-synthesis"
+      ],
+      "reference": {
+        "id": "arxiv-2612.27329-v1",
+        "title": "Toward Living Surveys: A Typed Relation Graph for Generating and Updating Literature Reviews",
+        "url": "https://arxiv.org/html/2612.27329v1",
+        "version": "v1",
+        "publishedOn": "2026-12-16",
+        "locator": "§4.5 · Table 4"
+      },
+      "pt-BR": {
+        "title": "LiveSurvey testa adicionar um artigo sem regenerar a revisão",
+        "explanation": "Um grafo de relações orienta atualizações locais de uma revisão bibliográfica.",
+        "result": "Ao inserir um artigo em 20 tópicos Bloom-Eval: 1,62M versus 38,26M tokens de entrada; 39 mil versus 989 mil de saída, comparando atualização e regeneração do próprio LiveSurvey.",
+        "caveat": "Comparação interna dos autores; não é ganho geral de eficiência nem validação independente.",
+        "whyItMatters": "Atualizar unidades com referências explícitas é uma hipótese útil para organizar acompanhamento de pesquisa."
+      },
+      "en": {
+        "title": "LiveSurvey tests adding one paper without regenerating the survey",
+        "explanation": "A relation graph guides local changes to a literature review.",
+        "result": "Adding one paper across 20 Bloom-Eval topics used 1.62M versus 38.26M input tokens and 39k versus 989k output tokens: update versus full LiveSurvey regeneration.",
+        "caveat": "An internal author comparison, not a general efficiency gain or independent validation.",
+        "whyItMatters": "Reference-linked units offer a useful hypothesis for maintaining research coverage."
+      }
+    },
+    {
+      "id": "3dgameagentbench",
+      "revision": 1,
+      "topicIds": [
+        "agent-evaluation"
+      ],
+      "reference": {
+        "id": "arxiv-2612.41291-v1",
+        "title": "3DGameAgentBench: Evaluating Coding Agents under Changing Game Requirements",
+        "url": "https://arxiv.org/html/2612.41291v1",
+        "version": "v1",
+        "publishedOn": "2026-12-24",
+        "locator": "§§6.3–6.4"
+      },
+      "pt-BR": {
+        "title": "3DGameAgentBench separa aprovação final e requisitos anteriores",
+        "explanation": "O benchmark verifica requisitos ainda vigentes após mudanças em jogos 3D.",
+        "result": "Das 53 entregas aprovadas no turno final, 25 falharam em teste anterior ativo, 16 passaram em todos e 12 ficaram inconclusivas. Replay dirigido de 20 pares modelo-teste em 18 entregas não confirmou regressões nessa amostra.",
+        "caveat": "Falha anterior não prova regressão: é preciso demonstrar que o comportamento antes funcionava sob a mesma regra.",
+        "whyItMatters": "Separar testes atuais, requisitos mantidos e histórico ajuda a desenhar gates de aceitação."
+      },
+      "en": {
+        "title": "3DGameAgentBench separates final approval from earlier requirements",
+        "explanation": "The benchmark checks retained requirements as 3D games change.",
+        "result": "Of 53 final-turn passes, 25 failed an active earlier test, 16 passed all and 12 were unresolved. Targeted replay of 20 model-test pairs from 18 deliveries confirmed no regressions in that sample.",
+        "caveat": "An earlier-test failure does not prove regression; the same behavior must previously have worked under the same rule.",
+        "whyItMatters": "Separate current tests, retained requirements and history when designing acceptance gates."
+      }
+    },
+    {
+      "id": "super-mem",
+      "revision": 1,
+      "topicIds": [
+        "agent-memory"
+      ],
+      "reference": {
+        "id": "arxiv-2612.34056-v1",
+        "title": "Super-Mem: A Structure-Preserving Agent Memory Framework for Long-Term Large Language Model Agents",
+        "url": "https://arxiv.org/html/2612.34056v1",
+        "version": "v1",
+        "publishedOn": "2026-12-21",
+        "locator": "Experiments · LongMemEval-S · Table 2"
+      },
+      "pt-BR": {
+        "title": "Super-Mem testa preservar relações ao organizar memória de agentes",
+        "explanation": "Memórias sobrepostas e recuperação adaptativa buscam manter conexões entre sessões.",
+        "result": "No LongMemEval-S com GPT-4.1-mini, os autores reportam 78,60% de acurácia, 7,60 pontos percentuais acima dos melhores baselines daquela configuração.",
+        "caveat": "Avaliação automática com GPT-4o em benchmark delimitado; não comprova memória perfeita, causalidade ou revogação segura.",
+        "whyItMatters": "Avaliar relações recuperáveis pode complementar a medição do tamanho da memória comprimida."
+      },
+      "en": {
+        "title": "Super-Mem tests preserving relations in agent memory",
+        "explanation": "Overlapping memories and adaptive retrieval aim to retain links across sessions.",
+        "result": "On LongMemEval-S with GPT-4.1-mini, the authors report 78.60% accuracy, 7.60 percentage points above the strongest baselines in that setting.",
+        "caveat": "Automatic GPT-4o evaluation on a bounded benchmark; it does not establish perfect memory, causality or safe revocation.",
+        "whyItMatters": "Testing recoverable relations can complement measuring compressed memory size."
+      }
+    },
+    {
+      "id": "nested-moe",
+      "revision": 1,
+      "topicIds": [
+        "model-efficiency"
+      ],
+      "reference": {
+        "id": "arxiv-2612.37744-v1",
+        "title": "Nested-MoE: Learning a Model Family Across Memory Budgets from One Pretrained MoE",
+        "url": "https://arxiv.org/html/2612.37744v1",
+        "version": "v1",
+        "publishedOn": "2026-12-22",
+        "locator": "§4.3 · Figure 1 · Appendix A.2"
+      },
+      "pt-BR": {
+        "title": "Nested-MoE adapta um modelo a diferentes orçamentos de memória",
+        "explanation": "Submodelos aninhados preservam experts inteiros e recebem destilação conjunta.",
+        "result": "Com metade dos experts roteados, Qwen3.5-35B-A3B retém 97,1% da pontuação média do teacher em nove benchmarks, usando 45,9% menos memória de pesos BF16 após recuperação.",
+        "caveat": "Memória dos pesos não é VRAM total nem throughput; a média não garante retenção de cada competência. Resultado dos autores.",
+        "whyItMatters": "Separar orçamento de pesos e qualidade por tarefa ajuda a avaliar opções de inferência local."
+      },
+      "en": {
+        "title": "Nested-MoE adapts one model to different memory budgets",
+        "explanation": "Nested submodels keep whole experts and undergo joint distillation.",
+        "result": "With half the routed experts, recovered Qwen3.5-35B-A3B retains 97.1% of its teacher's mean score across nine benchmarks while using 45.9% less BF16 weight memory.",
+        "caveat": "Weight memory is not total VRAM or throughput; the average does not guarantee every capability is retained. Author-reported result.",
+        "whyItMatters": "Separate weight budgets and task quality when assessing local inference options."
+      }
+    },
+    {
+      "id": "avlecsumm",
+      "revision": 1,
+      "topicIds": [
+        "multimodal-evaluation"
+      ],
+      "reference": {
+        "id": "arxiv-2612.40574-v1",
+        "title": "Do Video-LLMs Write Good Lecture Summaries? Measuring What They Keep of Speech and Screen",
+        "url": "https://arxiv.org/html/2612.40574v1",
+        "version": "v1",
+        "publishedOn": "2026-12-24",
+        "locator": "§3.2 · §5.1 · Table 3"
+      },
+      "pt-BR": {
+        "title": "AVLecSumm mede o que resumos de aulas perdem da fala",
+        "explanation": "O benchmark separa informação falada e visual em 1.038 perguntas sobre 395 aulas.",
+        "result": "Nas perguntas exclusivamente faladas, a média dos modelos omni foi 72,4% com o vídeo e 34,1% com o próprio resumo de passagem única, no protocolo dos autores.",
+        "caveat": "Aulas em inglês e coreano, com modelos e comprimento de resumo específicos; não estima perdas em qualquer tarefa multimodal.",
+        "whyItMatters": "Medir informação recuperável por modalidade ajuda a avaliar resumos usados em busca e estudo."
+      },
+      "en": {
+        "title": "AVLecSumm measures speech lost in lecture summaries",
+        "explanation": "The benchmark separates spoken and visual evidence across 1,038 questions on 395 lectures.",
+        "result": "On speech-only questions, omni models averaged 72.4% with the video and 34.1% with their own single-pass summaries under the authors' protocol.",
+        "caveat": "English and Korean lectures, specific models and summary lengths; this does not estimate losses for every multimodal task.",
+        "whyItMatters": "Measure recoverable information by modality when evaluating summaries for search and study."
+      }
+    }
+  ]
+}

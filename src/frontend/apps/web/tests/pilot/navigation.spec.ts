@@ -1,10 +1,20 @@
 import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+const release = JSON.parse(
+  readFileSync(resolve("../../../../pilot/snapshots/v2.json"), "utf8"),
+);
+const archive = JSON.parse(
+  readFileSync(resolve("../../../../pilot/snapshots/v1.json"), "utf8"),
+);
 
 test("visitor reads editions, stable bilingual articles, sources and topics under Pages prefix", async ({
   page,
   baseURL,
   request,
 }) => {
+  test.setTimeout(60_000);
   const origin = new URL(baseURL!).origin;
   const network: string[] = [];
   page.on("request", (req) => {
@@ -27,6 +37,13 @@ test("visitor reads editions, stable bilingual articles, sources and topics unde
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "Pesquisa com contexto",
+  );
+  await expect(page.locator(".pilot-section-title")).toContainText(
+    "05 edições · 05 artigos",
+  );
+  await expect(page.locator("[data-snapshot]")).toHaveAttribute(
+    "href",
+    "/ai-news-platform/snapshots/v2.json",
   );
   await clean();
   await page.screenshot({
@@ -53,10 +70,27 @@ test("visitor reads editions, stable bilingual articles, sources and topics unde
     fullPage: true,
   });
   await page.getByRole("link", { name: "2026-12-26", exact: true }).click();
+  await expect(
+    page.getByRole("link", { name: "Next available edition →" }),
+  ).toHaveCount(0);
+  for (const date of ["2026-12-25", "2026-12-24", "2026-12-23", "2026-12-19"]) {
+    await page
+      .getByRole("link", { name: "← Previous available edition" })
+      .click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(date);
+    await expect(page).toHaveURL(new RegExp(`/en/editions/${date}/$`));
+    await clean();
+  }
+  await expect(
+    page.getByRole("link", { name: "← Previous available edition" }),
+  ).toHaveCount(0);
+  await page.getByRole("link", { name: "Next available edition →" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "2026-12-23",
+  );
   await page
     .getByRole("link", { name: "← Previous available edition" })
     .click();
-  await expect(page).toHaveURL(/\/en\/editions\/2026-12-19\/$/);
   await page.locator("[data-language]").click();
   await expect(page).toHaveURL(/\/pt-BR\/editions\/2026-12-19\/$/);
   await page.getByRole("link", { name: /LiveSurvey testa/ }).click();
@@ -97,7 +131,19 @@ test("visitor reads editions, stable bilingual articles, sources and topics unde
       else expect((await request.get(next.href)).status()).toBe(200);
     }
   }
-  expect(visited.size).toBe(18);
+  const expectedPages = new Set<string>();
+  for (const lang of ["pt-BR", "en"]) {
+    for (const path of [
+      "",
+      "topics/",
+      "about/",
+      ...release.editions.map((e: { date: string }) => `editions/${e.date}/`),
+      ...release.articles.map((a: { id: string }) => `research/${a.id}/`),
+      ...release.topics.map((t: { id: string }) => `topics/${t.id}/`),
+    ])
+      expectedPages.add(new URL(`${lang}/${path}`, baseURL!).href);
+  }
+  expect(visited).toEqual(expectedPages);
   expect(
     (
       await request.get(new URL(".editorial/preview.html", baseURL!).href)
@@ -107,8 +153,77 @@ test("visitor reads editions, stable bilingual articles, sources and topics unde
     (await request.get(new URL("api/research-items", baseURL!).href)).status(),
   ).toBe(404);
   const snapshot = await request.get(
-    new URL("snapshots/v1.json", baseURL!).href,
+    new URL("snapshots/v2.json", baseURL!).href,
   );
   expect(snapshot.status()).toBe(200);
-  expect((await snapshot.json()).articles).toHaveLength(2);
+  expect(await snapshot.json()).toEqual(release);
+  const oldSnapshot = await request.get(
+    new URL("snapshots/v1.json", baseURL!).href,
+  );
+  expect(oldSnapshot.status()).toBe(200);
+  expect(await oldSnapshot.json()).toEqual(archive);
 });
+
+for (const item of [
+  {
+    id: "super-mem",
+    date: "2026-12-23",
+    pt: ["78,60%", "7,60 pontos percentuais", "GPT-4o"],
+    en: ["78.60%", "7.60 percentage points", "GPT-4o"],
+  },
+  {
+    id: "nested-moe",
+    date: "2026-12-24",
+    pt: ["97,1%", "45,9%", "VRAM total"],
+    en: ["97.1%", "45.9%", "total VRAM"],
+  },
+  {
+    id: "avlecsumm",
+    date: "2026-12-25",
+    pt: ["72,4%", "34,1%", "inglês e coreano"],
+    en: ["72.4%", "34.1%", "English and Korean"],
+  },
+]) {
+  test(`new edition ${item.date} preserves ${item.id} in both languages`, async ({
+    page,
+  }) => {
+    const article = release.articles.find(
+      (a: { id: string }) => a.id === item.id,
+    );
+    await page.goto("./");
+    await page.getByRole("link", { name: item.date, exact: true }).click();
+    await page
+      .getByRole("link", { name: article["pt-BR"].title, exact: true })
+      .click();
+    for (const lang of ["pt-BR", "en"] as const) {
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+        article[lang].title,
+      );
+      for (const text of lang === "en" ? item.en : item.pt)
+        await expect(page.locator("main")).toContainText(text);
+      await expect(page.locator(".pilot-caveat")).toContainText(
+        article[lang].caveat,
+      );
+      await expect(page.locator(".pilot-source > a")).toHaveAttribute(
+        "href",
+        article.reference.url,
+      );
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await page.screenshot({
+        path: test.info().outputPath(`${item.id}-${lang}.png`),
+        fullPage: true,
+      });
+      await page.locator("[data-language]").click();
+      await expect(page).toHaveURL(
+        new RegExp(`/${lang === "en" ? "pt-BR" : "en"}/research/${item.id}/$`),
+      );
+    }
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      article["pt-BR"].title,
+    );
+  });
+}

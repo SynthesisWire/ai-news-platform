@@ -4,18 +4,30 @@ import { readFileSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { randomBytes } from "node:crypto";
-import { buildPilot, validateSnapshot } from "./build-public-pilot.mjs";
+import { buildPilot, validateSnapshot, activeSnapshotPath } from "./build-public-pilot.mjs";
 
-const snapshot = JSON.parse(readFileSync("pilot/snapshots/v1.json", "utf8"));
+const snapshot = JSON.parse(readFileSync(activeSnapshotPath, "utf8"));
+const original = JSON.parse(readFileSync("pilot/snapshots/v1.json", "utf8"));
 test("public snapshot preserves dates, bilingual identity and qualified results", () => {
   validateSnapshot(snapshot);
-  assert.deepEqual(snapshot.editions.map((e) => e.date), ["2026-12-19", "2026-12-26"]);
+  assert.deepEqual(snapshot.editions.map((e) => e.date), ["2026-12-19", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26"]);
   const [live, game] = snapshot.articles;
   assert.match(live.en.result, /1.62M versus 38.26M/);
   assert.match(live.en.result, /39k versus 989k/);
   assert.match(live.reference.locator, /4.5/);
   assert.match(game.en.result, /25 failed.*16 passed.*12 were unresolved/);
   assert.match(game.en.result, /20 model-test pairs from 18 deliveries confirmed no regressions/);
+  const byId = (id) => snapshot.articles.find((a) => a.id === id);
+  assert.match(byId("super-mem").en.result, /GPT-4.1-mini.*78.60%.*7.60 percentage points/);
+  assert.match(byId("super-mem").en.caveat, /Automatic GPT-4o/);
+  assert.match(byId("nested-moe").en.result, /half the routed experts.*97.1%.*nine benchmarks.*45.9% less BF16 weight memory/);
+  assert.match(byId("nested-moe").en.caveat, /not total VRAM or throughput/);
+  assert.match(byId("avlecsumm").en.result, /speech-only.*72.4%.*34.1%.*single-pass/);
+  assert.match(byId("avlecsumm").en.caveat, /English and Korean/);
+});
+test("v2 preserves the first release's identities, articles and edition membership", () => {
+  for (const a of original.articles) assert.deepEqual(snapshot.articles.find((entry) => entry.id === a.id), a);
+  for (const e of original.editions) assert.deepEqual(snapshot.editions.find((entry) => entry.id === e.id), e);
 });
 test("rejects raw/private data, markup, credential links and broken relations", () => {
   for (const mutate of [
@@ -27,6 +39,8 @@ test("rejects raw/private data, markup, credential links and broken relations", 
     (s) => { s.editions[0].articleIds = ["missing"]; },
     (s) => { s.articles[0].topicIds = ["missing"]; },
     (s) => { s.articles[0].reference.publishedOn = "2027-01-01"; },
+    (s) => { delete s.articles[2]["pt-BR"].caveat; },
+    (s) => { s.articles[2].en.caveat = ""; },
   ]) { const s = structuredClone(snapshot); mutate(s); assert.throws(() => validateSnapshot(s)); }
 });
 test("artifact is reproducible, linked under Pages prefix and contains only public files", () => {
@@ -35,8 +49,13 @@ test("artifact is reproducible, linked under Pages prefix and contains only publ
     const files = buildPilot(snapshot, join(dir, "a"));
     const again = buildPilot(snapshot, join(dir, "b"));
     assert.deepEqual(files, again);
+    assert.equal(files.length, 42);
+    assert.equal(readFileSync(join(dir, "a", "snapshots/v1.json"), "utf8"), JSON.stringify(original, null, 2) + "\n");
+    const home = readFileSync(join(dir, "a", "pt-BR/index.html"), "utf8");
+    assert.ok(home.includes("05 edições · 05 artigos"));
+    assert.ok(!home.includes("Duas edições"));
     for (const file of files) {
-      assert.ok(/^(?:[a-zA-Z0-9/.-]+\.html|assets\/site\.css|snapshots\/v1\.json|\.nojekyll)$/.test(file));
+      assert.ok(/^(?:[a-zA-Z0-9/.-]+\.html|assets\/site\.css|snapshots\/v[12]\.json|\.nojekyll)$/.test(file));
       const a = readFileSync(join(dir, "a", file), "utf8");
       assert.equal(a, readFileSync(join(dir, "b", file), "utf8"));
       assert.ok(!/sourceText|RAW_CAPTURE_SENTINEL|ConnectionStrings|POSTGRES_PASSWORD|app\.notion\.com|\.editorial\/|<script|<form|<iframe|<img/i.test(a));

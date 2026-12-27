@@ -4,14 +4,19 @@ This pilot is a deliberately limited public projection of selected Daily AI Rese
 
 ## Content and provenance
 
-`pilot/snapshots/v1.json` is a versioned **public** contract, manually selected and rewritten for this release. Feed edition dates were verified against the connected feed's Published records: LiveSurvey belongs to 2026-12-19; 3DGameAgentBench belongs to 2026-12-26. Only one item per edition is included. Missing dates are not invented or represented as empty editions. Source publication dates differ from edition dates; `sourceCheckedOn` records the primary-source check, not independent replication or a human-review event.
+`pilot/snapshots/v2.json` is the active versioned **public** contract, explicitly selected and rewritten for this release. `v1.json` remains unchanged and is still served at its original public path. Feed edition dates were verified against the connected feed's Published records. The five selected editions are 2026-12-19 (LiveSurvey), 2026-12-23 (Super-Mem), 2026-12-24 (Nested-MoE), 2026-12-25 (AVLecSumm) and 2026-12-26 (3DGameAgentBench). Only one item per edition is included. Missing dates are not invented or represented as empty editions. Source publication dates differ from edition dates; `sourceCheckedOn` records the latest primary-source check in this snapshot, not independent replication or a human-review event.
 
 Primary-source checks:
 
 - [LiveSurvey v1](https://arxiv.org/html/2612.27329v1): the update experiment is in **§4.5, Table 4**, rather than §6. It concerns adding one paper across 20 Bloom-Eval topics, compared with full regeneration of LiveSurvey itself. The public copy explicitly limits the comparison. Source date: [2026-12-16, v1](https://arxiv.org/abs/2612.27329v1).
 - [3DGameAgentBench v1](https://arxiv.org/html/2612.41291v1), §§6.3–6.4: distinguish an earlier-test failure at delivery from a demonstrated regression over time. The copy states the unresolved group and the scope of targeted replay; it does not call 25/53 confirmed regressions. Source date: [2026-12-24, v1](https://arxiv.org/abs/2612.41291v1).
+- [Super-Mem v1](https://arxiv.org/html/2612.34056v1), Experiments → LongMemEval-S, Table 2: checked the model-specific comparison and automatic evaluator. Source date: 2026-12-21.
+- [Nested-MoE v1](https://arxiv.org/html/2612.37744v1), §4.3 and Appendix A.2: checked the routed-expert budget, benchmark mean and BF16 weight-memory scope. Source date: 2026-12-22.
+- [AVLecSumm v1](https://arxiv.org/html/2612.40574v1), §3.2, §5.1 and Table 3: checked the speech-only omni-model comparison and language limits. Source date: 2026-12-24.
 
 Both language variants are original short editorial summaries with explicit caveats. They are reports of author findings, not independent verification. Authorization to publish this selected static pilot does not alter mandatory human approval in the backend workflow. Every later content release requires deliberate human selection and publication authorization; there is no scheduled deployment.
+
+The v2 release is authorized by the user's explicit request to extend and publish this pilot. Automated source checks and tests are not recorded as human scientific review or backend approval. The source PR stays draft for human review, while the separately authorized static release is published manually. Existing articles and edition memberships from v1 are asserted unchanged; the release does not silently revise their claims.
 
 ## Reproduce and verify
 
@@ -19,7 +24,7 @@ From the repository root, using Node.js 24 LTS:
 
 ```powershell
 # Output must be new or empty; the generator never cleans or overwrites it.
-node scripts/build-public-pilot.mjs .pilot-public
+node scripts/build-public-pilot.mjs .editorial/pilot-public-v2
 node --test scripts/public-pilot.test.mjs scripts/editorial-preview.test.mjs
 node scripts/check-credentials.mjs
 cd src/frontend/apps/web
@@ -29,17 +34,19 @@ $env:PILOT_BASE_URL = 'https://synthesiswire.github.io/ai-news-platform/'
 npx playwright test --config playwright.pilot.config.ts
 ```
 
-The builder reads exactly the public snapshot, existing public website CSS and pilot CSS. It has no network, database or environment dependency. Its closed schema rejects unknown fields at every level (including raw/private metadata), arbitrary URLs/credentials, markup, invalid dates and broken IDs. HTML fields are escaped. It writes 23 files: 20 HTML files (18 localized pages, entry and 404), CSS, public JSON and `.nojekyll`. The browser does not fetch snapshots or render untrusted input at runtime. No JavaScript, remote assets, forms or API route is shipped. A CSP restricts scripts/connections and canonical/language links retain `/ai-news-platform/`.
+The builder reads the active public snapshot, archived public v1 snapshot, existing public website CSS and pilot CSS. It has no network, database or environment dependency. Its closed schema rejects unknown fields at every level (including raw/private metadata), arbitrary URLs/credentials, markup, invalid dates and broken IDs. HTML fields are escaped. The v2 artifact contains 42 files: 38 HTML files (36 localized pages, entry and 404), CSS, two versioned public JSON files and `.nojekyll`. A footer link identifies the active public snapshot. The browser does not fetch snapshots or render untrusted input at runtime. No JavaScript, remote assets, forms or API route is shipped. A CSP restricts scripts/connections and canonical/language links retain `/ai-news-platform/`.
 
-The Node tests check deterministic output, the release file allowlist, sensitive-content exclusion, internal link closure and qualified content. Browser tests exercise the actual generated files through a loopback file server at the Pages path prefix, then can rerun unchanged against the public URL. They walk both languages, editions, article identities, topics and source links, crawl all 18 localized pages, check assets, JSON and private/API 404s, and verify no horizontal overflow on desktop/mobile. The test server is never included in the public artifact.
+The Node tests check deterministic output, the release file allowlist, sensitive-content exclusion, internal link closure, qualified content and unchanged v1 articles/membership/archive bytes. Browser tests exercise the actual generated files through a loopback file server at the Pages path prefix, then can rerun unchanged against the public URL. Eight desktop/mobile cases walk both languages, the full previous/next edition chain and its boundaries, stable article identities, topics and source links. They crawl all 36 localized paths, check assets, both public snapshots and private/API 404s, and verify each new article's translated results/caveats without horizontal overflow. The test server is never included in the public artifact.
 
 Local verification used installed Chrome. The Windows antivirus injects its own scripts into local HTTP responses; the browser suite explicitly runs with JavaScript disabled and checks that the static experience remains fully navigable without cross-origin requests. Artifact bytes are separately checked for absence of scripts. Antivirus settings were not changed. Full-page screenshots of desktop/mobile home and article views were inspected. CI runs the same tests on Chromium. Existing frontend lint, formatting, types and tests also apply.
 
 ## Dedicated GitHub Pages source
 
-Initial inspection found a public repository, `has_pages: false`, Pages GET returning 404, no `CNAME`, and no existing deployment branch/workflow. The intended deployment source is the **new orphan branch `gh-pages-pilot`, root `/`**, using branch-based Pages with `.nojekyll`. It contains only the 23 generated public files; no source-tree history, `.editorial`, backend, tests, workflows or private input is copied. The source commit SHA belongs in the deploy commit message for traceability.
+Initial v1 inspection found a public repository, `has_pages: false`, Pages GET returning 404, no `CNAME`, and no existing deployment branch/workflow. The established deployment source is **branch `gh-pages-pilot`, root `/`**, using branch-based Pages with `.nojekyll`. It began with the orphan static commit `e429e51` and is served at <https://synthesiswire.github.io/ai-news-platform/>. Later releases add normal fast-forward commits containing only generated public files; no source-tree history, `.editorial`, backend, tests, workflows or private input is copied. The source commit SHA belongs in the deploy commit message for traceability. No Pages setting needs to change for v2.
 
 Before initial publication, recheck Pages and the remote branch. If either exists unexpectedly, stop and inspect; never replace another site or force push. Create the branch only from the audited artifact and configure Pages to that dedicated source with the repository Pages API. No repository visibility, permission, secret, paid plan, custom domain or main-branch merge is required. Verify the deployment build and public HTTPS URL, then rerun the visitor suite with `PILOT_BASE_URL`. A failed Pages permission/configuration check is a deployment blocker, not permission to use another service.
+
+For updates, confirm the Pages source still matches `gh-pages-pilot:/` and fetch the current deployment head. Build into a new ignored directory and inspect the exact artifact tree using an isolated Git index. Create its commit with the current deployment head as parent, leaving the source worktree index intact. Recheck the remote head before a normal push; a concurrent update must cause a stop or non-fast-forward rejection. Validate source CI before deploying and the live visitor suite after Pages finishes. Never force push or merge the source PR as part of static publication.
 
 During the final concurrency check GitHub reported PR #1 had already been merged externally by the repository owner at 2026-12-27 00:29:03 UTC (`5c7109e`). No merge was performed by this task. The resulting main tree was identical to the pilot's foundation commit `7d52085`; source work therefore continues on a new `feat/public-static-pilot` branch from that main head, rather than advancing the old feature branch or attempting to change the merged PR. Any new source PR remains draft; publishing the dedicated artifact does not merge it.
 

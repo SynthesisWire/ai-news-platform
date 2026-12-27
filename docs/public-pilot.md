@@ -1,0 +1,63 @@
+# Public static pilot
+
+This pilot is a deliberately limited public projection of selected Daily AI Research Feed items, not the editorial application or a replacement backend. The existing .NET 10/Dapper/PostgreSQL and Next public site, RSS and sitemap remain intact. The private `show` preview stays local. The pilot publishes no database exports, review screen, credentials, raw source captures, copied paper text/figures, private feed pages or chat content. No ingestion, polling or publication of backend records is triggered.
+
+## Content and provenance
+
+`pilot/snapshots/v1.json` is a versioned **public** contract, manually selected and rewritten for this release. Feed edition dates were verified against the connected feed's Published records: LiveSurvey belongs to 2026-12-19; 3DGameAgentBench belongs to 2026-12-26. Only one item per edition is included. Missing dates are not invented or represented as empty editions. Source publication dates differ from edition dates; `sourceCheckedOn` records the primary-source check, not independent replication or a human-review event.
+
+Primary-source checks:
+
+- [LiveSurvey v1](https://arxiv.org/html/2612.27329v1): the update experiment is in **§4.5, Table 4**, rather than §6. It concerns adding one paper across 20 Bloom-Eval topics, compared with full regeneration of LiveSurvey itself. The public copy explicitly limits the comparison. Source date: [2026-12-16, v1](https://arxiv.org/abs/2612.27329v1).
+- [3DGameAgentBench v1](https://arxiv.org/html/2612.41291v1), §§6.3–6.4: distinguish an earlier-test failure at delivery from a demonstrated regression over time. The copy states the unresolved group and the scope of targeted replay; it does not call 25/53 confirmed regressions. Source date: [2026-12-24, v1](https://arxiv.org/abs/2612.41291v1).
+
+Both language variants are original short editorial summaries with explicit caveats. They are reports of author findings, not independent verification. Authorization to publish this selected static pilot does not alter mandatory human approval in the backend workflow. Every later content release requires deliberate human selection and publication authorization; there is no scheduled deployment.
+
+## Reproduce and verify
+
+From the repository root, using Node.js 24 LTS:
+
+```powershell
+# Output must be new or empty; the generator never cleans or overwrites it.
+node scripts/build-public-pilot.mjs .pilot-public
+node --test scripts/public-pilot.test.mjs scripts/editorial-preview.test.mjs
+node scripts/check-credentials.mjs
+cd src/frontend/apps/web
+npx playwright test --config playwright.pilot.config.ts
+# To test the deployed entry point as an unauthenticated visitor:
+$env:PILOT_BASE_URL = 'https://synthesiswire.github.io/ai-news-platform/'
+npx playwright test --config playwright.pilot.config.ts
+```
+
+The builder reads exactly the public snapshot, existing public website CSS and pilot CSS. It has no network, database or environment dependency. Its closed schema rejects unknown fields at every level (including raw/private metadata), arbitrary URLs/credentials, markup, invalid dates and broken IDs. HTML fields are escaped. It writes 23 files: 20 HTML files (18 localized pages, entry and 404), CSS, public JSON and `.nojekyll`. The browser does not fetch snapshots or render untrusted input at runtime. No JavaScript, remote assets, forms or API route is shipped. A CSP restricts scripts/connections and canonical/language links retain `/ai-news-platform/`.
+
+The Node tests check deterministic output, the release file allowlist, sensitive-content exclusion, internal link closure and qualified content. Browser tests exercise the actual generated files through a loopback file server at the Pages path prefix, then can rerun unchanged against the public URL. They walk both languages, editions, article identities, topics and source links, crawl all 18 localized pages, check assets, JSON and private/API 404s, and verify no horizontal overflow on desktop/mobile. The test server is never included in the public artifact.
+
+Local verification used installed Chrome. The Windows antivirus injects its own scripts into local HTTP responses; the browser suite explicitly runs with JavaScript disabled and checks that the static experience remains fully navigable without cross-origin requests. Artifact bytes are separately checked for absence of scripts. Antivirus settings were not changed. Full-page screenshots of desktop/mobile home and article views were inspected. CI runs the same tests on Chromium. Existing frontend lint, formatting, types and tests also apply.
+
+## Dedicated GitHub Pages source
+
+Initial inspection found a public repository, `has_pages: false`, Pages GET returning 404, no `CNAME`, and no existing deployment branch/workflow. The intended deployment source is the **new orphan branch `gh-pages-pilot`, root `/`**, using branch-based Pages with `.nojekyll`. It contains only the 23 generated public files; no source-tree history, `.editorial`, backend, tests, workflows or private input is copied. The source commit SHA belongs in the deploy commit message for traceability.
+
+Before initial publication, recheck Pages and the remote branch. If either exists unexpectedly, stop and inspect; never replace another site or force push. Create the branch only from the audited artifact and configure Pages to that dedicated source with the repository Pages API. No repository visibility, permission, secret, paid plan, custom domain or main-branch merge is required. Verify the deployment build and public HTTPS URL, then rerun the visitor suite with `PILOT_BASE_URL`. A failed Pages permission/configuration check is a deployment blocker, not permission to use another service.
+
+During the final concurrency check GitHub reported PR #1 had already been merged externally by the repository owner at 2026-12-27 00:29:03 UTC (`5c7109e`). No merge was performed by this task. The resulting main tree was identical to the pilot's foundation commit `7d52085`; source work therefore continues on a new `feat/public-static-pilot` branch from that main head, rather than advancing the old feature branch or attempting to change the merged PR. Any new source PR remains draft; publishing the dedicated artifact does not merge it.
+
+Rollback is manual: disable this new Pages site in repository Settings → Pages (unpublish); retain versioned source for audit. Later releases must be normal fast-forward commits on the deployment branch after validation and human authorization, never force pushes. The source PR can remain unmerged while the isolated artifact is served. No auto-deploy workflow is installed.
+
+## Mapping to future PostgreSQL
+
+This is a design input, not a migration. No SQL or migrations are executed by the pilot.
+
+| Public snapshot | Candidate relational representation | Invariant learned from navigation |
+| --- | --- | --- |
+| `editions.id`, `date` | `editions(id, editorial_date, coverage)` | Editorial date is explicit and distinct from source date; selected coverage is visible. |
+| `editions.articleIds` with array order | `edition_items(edition_id, article_id, position, publication_version_id)` | Many-to-many membership; a historical edition should pin an editorial version. |
+| `articles.id`, `revision` | Existing canonical research-item identity plus immutable publication versions; public ID/slug maps to internal UUID | Identity is shared across languages and does not change on translation or reuse in another edition. |
+| `pt-BR`, `en` | Locale publication renderings keyed by `(publication_version_id, locale)` | Required language variants preserve article and edition when switching. |
+| `reference.id`, URL, version, date, locator | Canonical sources and immutable source-document versions; reference relation to claim/publication | Source version and evidence location remain inspectable; no raw capture in the public view. |
+| `explanation`, `result`, `caveat`, `whyItMatters` | Versioned editorial rendering plus claims/evidence links | Reported results, limits and editorial relevance remain separate fields. |
+| `topics`, `topicIds` | Topics and research-item/topic junction | Stable topic IDs support cross-edition discovery; translated labels are not identity. |
+| `snapshotId`, `sourceCheckedOn` | Snapshot/release manifest and source-check event | Build/release date, source date, edition date and human approval must remain distinct. |
+
+Decisions still requiring product validation include edition timezone, corrections/retractions, whether article URLs show latest or pinned versions, multilingual topic names, full versus selected edition coverage, and editorial approval metadata. Preserve existing immutable publication and human-review boundaries when designing that integration.
